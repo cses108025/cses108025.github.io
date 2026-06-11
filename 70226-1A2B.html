@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>☁️ 大耳狗風格 1A2B ☁️</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    min-height:100vh;
+    font-family:"Microsoft JhengHei",sans-serif;
+    background:linear-gradient(
+        180deg,
+        #7DDCFF 0%,
+        #CDEFFF 50%,
+        #F8FDFF 100%
+    );
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    overflow:hidden;
+}
+
+/* 漂浮泡泡 */
+.bubble{
+    position:absolute;
+    bottom:-100px;
+    background:rgba(255,255,255,0.4);
+    border-radius:50%;
+    animation:float linear infinite;
+}
+
+@keyframes float{
+    from{
+        transform:translateY(0);
+    }
+    to{
+        transform:translateY(-120vh);
+    }
+}
+
+.b1{
+    width:30px;
+    height:30px;
+    left:10%;
+    animation-duration:12s;
+}
+
+.b2{
+    width:50px;
+    height:50px;
+    left:25%;
+    animation-duration:18s;
+}
+
+.b3{
+    width:25px;
+    height:25px;
+    left:60%;
+    animation-duration:10s;
+}
+
+.b4{
+    width:60px;
+    height:60px;
+    left:80%;
+    animation-duration:15s;
+}
+
+.card{
+    width:90%;
+    max-width:700px;
+    background:white;
+    border-radius:35px;
+    padding:30px;
+    text-align:center;
+    box-shadow:
+        0 15px 40px rgba(0,0,0,0.1),
+        0 0 25px rgba(125,220,255,.4);
+    z-index:2;
+}
+
+h1{
+    color:#45B8FF;
+    margin:10px 0;
+}
+
+.subtitle{
+    color:#666;
+    margin-bottom:20px;
+}
+
+input{
+    width:220px;
+    padding:12px;
+    border:none;
+    border-radius:20px;
+    background:#EEF9FF;
+    text-align:center;
+    font-size:20px;
+    outline:none;
+    border:2px solid #D9F3FF;
+}
+
+button{
+    border:none;
+    border-radius:20px;
+    padding:12px 22px;
+    margin:5px;
+    background:#74D2FF;
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+    transition:.2s;
+}
+
+button:hover{
+    transform:translateY(-2px);
+    background:#45B8FF;
+}
+
+#message{
+    margin-top:15px;
+    font-size:18px;
+    font-weight:bold;
+}
+
+.success{
+    color:#00AA55;
+    animation:bounce .6s infinite alternate;
+}
+
+@keyframes bounce{
+    from{
+        transform:translateY(0);
+    }
+    to{
+        transform:translateY(-6px);
+    }
+}
+
+.error{
+    color:#ff4d7a;
+}
+
+.history{
+    margin-top:25px;
+    text-align:left;
+}
+
+.record{
+    background:#F5FCFF;
+    padding:10px;
+    border-radius:12px;
+    margin-bottom:8px;
+}
+
+svg{
+    margin:auto;
+    display:block;
+}
+
+.footer{
+    margin-top:20px;
+    color:#45B8FF;
+    font-size:14px;
+}
+</style>
+</head>
+<body>
+
+<div class="bubble b1"></div>
+<div class="bubble b2"></div>
+<div class="bubble b3"></div>
+<div class="bubble b4"></div>
+
+<div class="card">
+
+    <!-- 大耳狗風格 SVG -->
+    <svg width="180" height="140" viewBox="0 0 180 140">
+        <ellipse cx="30" cy="70" rx="25" ry="50" fill="#fff"/>
+        <ellipse cx="150" cy="70" rx="25" ry="50" fill="#fff"/>
+
+        <circle cx="90" cy="70" r="45" fill="#fff"/>
+
+        <circle cx="75" cy="65" r="4" fill="#45B8FF"/>
+        <circle cx="105" cy="65" r="4" fill="#45B8FF"/>
+
+        <ellipse cx="90" cy="78" rx="5" ry="4" fill="#333"/>
+
+        <path d="M90 82 Q82 90 75 88"
+            stroke="#333"
+            fill="none"
+            stroke-width="2"/>
+
+        <path d="M90 82 Q98 90 105 88"
+            stroke="#333"
+            fill="none"
+            stroke-width="2"/>
+    </svg>
+
+    <h1>☁️ 大耳狗 1A2B ☁️</h1>
+
+    <p class="subtitle">
+        猜出神秘的 4 位不重複數字吧！
+    </p>
+
+    <input
+        type="text"
+        id="guessInput"
+        maxlength="4"
+        placeholder="輸入 4 位數">
+
+    <br><br>
+
+    <button onclick="checkGuess()">☁️ 猜看看</button>
+    <button onclick="newGame()">🔄 新遊戲</button>
+
+    <div id="message"></div>
+
+    <div class="history">
+        <h3>📜 猜測紀錄</h3>
+        <div id="records"></div>
+    </div>
+
+    <div class="footer">
+        ☁️ Blue Sky 1A2B ☁️
+    </div>
+
+</div>
+
+<script>
+
+let answer = "";
+let count = 0;
+
+function generateAnswer(){
+
+    let nums = ["0","1","2","3","4","5","6","7","8","9"];
+    let result = "";
+
+    for(let i=0;i<4;i++){
+
+        let index =
+        Math.floor(Math.random()*nums.length);
+
+        result += nums[index];
+
+        nums.splice(index,1);
+    }
+
+    return result;
+}
+
+function newGame(){
+
+    answer = generateAnswer();
+
+    count = 0;
+
+    document.getElementById("records").innerHTML="";
+    document.getElementById("message").innerHTML="";
+    document.getElementById("guessInput").value="";
+
+    console.log("答案:",answer);
+}
+
+function checkGuess(){
+
+    const guess =
+    document.getElementById("guessInput")
+    .value.trim();
+
+    if(
+        !/^\d{4}$/.test(guess) ||
+        new Set(guess).size !== 4
+    ){
+
+        document.getElementById("message")
+        .innerHTML =
+        '<div class="error">請輸入 4 位不重複數字 ☁️</div>';
+
+        return;
+    }
+
+    count++;
+
+    let A = 0;
+    let B = 0;
+
+    for(let i=0;i<4;i++){
+
+        if(guess[i]===answer[i]){
+
+            A++;
+
+        }else if(answer.includes(guess[i])){
+
+            B++;
+        }
+    }
+
+    const div =
+    document.createElement("div");
+
+    div.className="record";
+
+    div.textContent =
+    `☁️ ${guess} ➜ ${A}A${B}B`;
+
+    document
+    .getElementById("records")
+    .prepend(div);
+
+    if(A===4){
+
+        document.getElementById("message")
+        .innerHTML =
+        `<div class="success">
+            🎉 恭喜猜中了！
+            <br>
+            答案是 ${answer}
+            <br>
+            共猜了 ${count} 次
+        </div>`;
+
+    }else{
+
+        document.getElementById("message")
+        .innerHTML =
+        `💙 ${A}A${B}B`;
+    }
+
+    document.getElementById("guessInput").value="";
+}
+
+document
+.getElementById("guessInput")
+.addEventListener("keydown",function(e){
+
+    if(e.key==="Enter"){
+
+        checkGuess();
+    }
+});
+
+newGame();
+
+</script>
+
+</body>
+</html>
