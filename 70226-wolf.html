@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>狼人殺：互動裁判系統</title>
+    <style>
+        :root {
+            --wolf-color: #e94560;
+            --villager-color: #4eccaf;
+            --god-color: #fca311;
+            --bg-dark: #1a1a2e;
+        }
+
+        body {
+            background: radial-gradient(circle at center, #16213e 0%, #1a1a2e 100%);
+            color: #fff;
+            font-family: 'Segoe UI', "Microsoft JhengHei", sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h2 { text-align: center; letter-spacing: 5px; color: var(--wolf-color); text-shadow: 0 0 10px rgba(233, 69, 96, 0.5); }
+
+        /* 角色卡片互動區 */
+        .player-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .player-card {
+            background: rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 15px 5px;
+            text-align: center;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+            cursor: default;
+        }
+
+        .player-card:hover {
+            transform: translateY(-5px) scale(1.05);
+            background: rgba(255,255,255,0.2);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .player-card.eliminated {
+            opacity: 0.3;
+            filter: grayscale(1);
+            text-decoration: line-through;
+            border-color: #555;
+        }
+
+        .role-icon { font-size: 2rem; display: block; margin-bottom: 5px; }
+        .role-name { font-size: 0.8rem; font-weight: bold; }
+        .player-num { font-size: 0.7rem; color: #aaa; }
+
+        /* 輸入區域 */
+        .input-group { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+        .input-box { flex: 1; min-width: 200px; }
+        label { font-size: 0.9rem; color: #bbb; display: block; margin-bottom: 5px; }
+        input, textarea {
+            width: 100%; padding: 12px; background: rgba(0,0,0,0.3);
+            border: 1px solid #444; border-radius: 8px; color: #fff; box-sizing: border-box;
+        }
+        
+        button {
+            width: 100%; padding: 15px; background: var(--wolf-color);
+            color: white; border: none; border-radius: 8px; font-weight: bold;
+            cursor: pointer; transition: 0.3s; font-size: 1rem;
+        }
+        button:hover { background: #ff4d6d; box-shadow: 0 0 20px rgba(233, 69, 96, 0.4); }
+
+        #result-display {
+            margin-top: 20px; padding: 20px; border-radius: 12px;
+            text-align: center; font-size: 1.5rem; font-weight: bold; display: none;
+        }
+        .wrong { background: #800000; color: white; border: 2px solid red; }
+        .win-werewolf { background: #2a1b3d; color: var(--wolf-color); border: 2px solid var(--wolf-color); }
+        .win-town { background: #1b3d2a; color: var(--villager-color); border: 2px solid var(--villager-color); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🐺 狼人殺：夜幕降臨</h2>
+
+    <div class="input-group">
+        <div class="input-box">
+            <label>玩家人數 N (6-18)</label>
+            <input type="number" id="playerCount" value="6" oninput="updateVisuals()">
+        </div>
+        <div class="input-box">
+            <label>身分序列 (-1:狼 / 0:民 / 1:神)</label>
+            <input type="text" id="identities" value="0 1 0 1 -1 -1" oninput="updateVisuals()">
+        </div>
+    </div>
+
+    <!-- 互動角色展示區 -->
+    <div id="playerGrid" class="player-grid"></div>
+
+    <label>淘汰名單 (每行一個編號，0 結束)</label>
+    <textarea id="eliminations" rows="4" placeholder="1&#10;5&#10;0"></textarea>
+
+    <button onclick="judgeGame()">揭曉最終結果</button>
+
+    <div id="result-display"></div>
+</div>
+
+<script>
+// 角色名稱與圖示定義 [1]
+const ROLE_MAP = {
+    "-1": { name: "狼人", icon: "🐺", color: "var(--wolf-color)" },
+    "0": { name: "平民", icon: "👤", color: "var(--villager-color)" },
+    "1": { name: "神職", icon: "😇", color: "var(--god-color)" }
+};
+
+function updateVisuals() {
+    const n = parseInt(document.getElementById('playerCount').value);
+    const idInput = document.getElementById('identities').value.trim().split(/\s+/);
+    const grid = document.getElementById('playerGrid');
+    grid.innerHTML = '';
+
+    for (let i = 0; i < n; i++) {
+        const roleCode = idInput[i] || "0";
+        const roleInfo = ROLE_MAP[roleCode] || { name: "未知", icon: "❓", color: "#fff" };
+        
+        const card = document.createElement('div');
+        card.className = 'player-card';
+        card.id = `player-${i+1}`;
+        card.style.color = roleInfo.color;
+        card.innerHTML = `
+            <span class="role-icon">${roleInfo.icon}</span>
+            <span class="role-name">${roleInfo.name}</span><br>
+            <span class="player-num">玩家 ${i+1}</span>
+        `;
+        grid.appendChild(card);
+    }
+}
+
+function judgeGame() {
+    const n = parseInt(document.getElementById('playerCount').value);
+    const ids = document.getElementById('identities').value.trim().split(/\s+/).map(Number);
+    const elims = document.getElementById('eliminations').value.trim().split(/\s+/).map(Number);
+    const display = document.getElementById('result-display');
+    
+    // 重設視覺狀態
+    document.querySelectorAll('.player-card').forEach(c => c.classList.remove('eliminated'));
+    display.style.display = 'block';
+    display.className = '';
+
+    let eliminatedStatus = new Array(n + 1).fill(false);
+    let isWrong = false;
+
+    for (let x of elims) {
+        if (x === 0) break; // 來源規則：輸入為 0 時結束 [1]
+        
+        // 來源規則：重複淘汰則輸出 Wrong [1, 2]
+        if (eliminatedStatus[x] || x > n || x < 0) {
+            isWrong = true;
+            break;
+        }
+        eliminatedStatus[x] = true;
+        const card = document.getElementById(`player-${x}`);
+        if (card) card.classList.add('eliminated');
+    }
+
+    if (isWrong) {
+        display.innerHTML = "⚠️ 判定結果：Wrong";
+        display.classList.add('wrong');
+    } else {
+        // 判定勝負：是否有狼人 (-1) 存活 [1]
+        let wolfAlive = false;
+        for (let i = 0; i < n; i++) {
+            if (ids[i] === -1 && !eliminatedStatus[i + 1]) {
+                wolfAlive = true;
+                break;
+            }
+        }
+
+        if (wolfAlive) {
+            display.innerHTML = "Werewolves 獲勝 🐺";
+            display.classList.add('win-werewolf');
+        } else {
+            display.innerHTML = "Townsfolk 獲勝 🛡️";
+            display.classList.add('win-town');
+        }
+    }
+}
+
+// 初始化顯示
+updateVisuals();
+</script>
+
+</body>
+</html>
